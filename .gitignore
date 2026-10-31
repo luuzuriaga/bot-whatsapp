@@ -1,0 +1,22 @@
+# Dependencias y caché de WhatsApp
+node_modules/
+.wwebjs_cache/
+.wwebjs_auth/
+.sesion/
+
+# Secretos
+sunat-token.txt
+
+# Datos del bot (registro, envíos, proveedores)
+detector.json
+huellas-enviadas.json
+envios-por-dia.json
+registro-pendiente.json
+sunat-cache.json
+
+# Respaldos y archivos de Excel
+respaldo-*
+*.bak-*
+*.xlsx
+*.xls
+*.pdf

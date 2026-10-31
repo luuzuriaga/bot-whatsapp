@@ -1,0 +1,1532 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enviador de WhatsApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f2f5f3; --surface: #ffffff; --surface-2: #f6f8f7; --text: #0e1c16; --muted: #62736b; --line: #e3e9e6;
+    --brand: #0f9d63; --brand-strong: #0a7f4f; --brand-soft: #e5f6ed; --brand-glow: rgba(15,157,99,.25);
+    --pdf: #e5484d; --pdf-soft: #fdecec; --warn: #b45309; --warn-soft: #fff4e2; --error: #d93025;
+    --chat-bg: #efeae2; --chat-dots: rgba(0,0,0,.045); --bubble: #d9fdd3; --bubble-text: #111b21; --bubble-meta: #667781;
+    --phone: #111b21; --shadow: 0 1px 2px rgba(16,24,20,.04), 0 8px 24px rgba(16,24,20,.06);
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0a110e; --surface: #111a16; --surface-2: #16211c; --text: #e6efea; --muted: #8ea299; --line: #22302a;
+      --brand: #25c27f; --brand-strong: #1ea96d; --brand-soft: #12301f; --brand-glow: rgba(37,194,127,.25);
+      --pdf: #ff6b6f; --pdf-soft: #3a1a1c; --warn: #f5a524; --warn-soft: #33260c; --error: #ff7b70;
+      --chat-bg: #0b141a; --chat-dots: rgba(255,255,255,.035); --bubble: #005c4b; --bubble-text: #e9edef; --bubble-meta: #a6c3bb;
+      --phone: #000; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: radial-gradient(1200px 500px at 10% -10%, var(--brand-soft), transparent 60%), var(--bg);
+    background-attachment: fixed;
+    color: var(--text); font: 15px/1.5 "Plus Jakarta Sans", system-ui, "Segoe UI", sans-serif; min-height: 100vh;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  svg { flex: none; }
+  [hidden] { display: none !important; }
+
+  /* ---------- Barra superior ---------- */
+  .top { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); background: color-mix(in srgb, var(--bg) 75%, transparent); border-bottom: 1px solid var(--line); }
+  .top-in { max-width: 1240px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+  .logo { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--brand), var(--brand-strong)); display: grid; place-items: center; color: #fff; box-shadow: 0 4px 12px var(--brand-glow); }
+  .marca b { display: block; font-size: 15px; line-height: 1.2; }
+  .marca span { font-size: 12px; color: var(--muted); }
+  .top-der { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .chip-estado { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+  .punto { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .punto.ok { background: var(--brand); box-shadow: 0 0 0 4px var(--brand-glow); }
+  .punto.warn { background: var(--warn); animation: latido 1.2s infinite; }
+  @keyframes latido { 50% { opacity: .35; } }
+  .usuario { display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+  .usuario .datos { font-size: 13px; line-height: 1.2; padding-right: 4px; }
+  .usuario .datos span { color: var(--muted); font-size: 12px; }
+  .btn-icono { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--surface-2); display: grid; place-items: center; cursor: pointer; color: var(--muted); }
+  .btn-icono:hover { color: var(--error); background: var(--pdf-soft); }
+
+  /* ---------- Avatares ---------- */
+  .avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px; flex: none; }
+  .avatar.sm { width: 30px; height: 30px; font-size: 12px; }
+
+  /* ---------- Conexión ---------- */
+  .conexion { max-width: 940px; margin: 48px auto; padding: 0 16px; }
+  .conexion-card { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); display: grid; grid-template-columns: 1fr auto; gap: 40px; padding: 40px; align-items: center; }
+  .conexion h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -.02em; }
+  .conexion .lead { color: var(--muted); margin: 0 0 28px; }
+  .pasos-qr { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; counter-reset: p; }
+  .pasos-qr li { display: flex; gap: 12px; align-items: flex-start; counter-increment: p; }
+  .pasos-qr li::before { content: counter(p); width: 26px; height: 26px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: 13px; display: grid; place-items: center; flex: none; }
+  .pasos-qr b { font-weight: 700; }
+  .qr-marco { position: relative; width: 280px; height: 280px; border-radius: 20px; background: #fff; padding: 20px; box-shadow: 0 0 0 1px var(--line), 0 20px 40px -12px rgba(0,0,0,.18); display: grid; place-items: center; overflow: hidden; }
+  .qr-marco img { width: 100%; height: 100%; image-rendering: pixelated; }
+  .qr-marco::before, .qr-marco::after { content: ""; position: absolute; width: 36px; height: 36px; border: 4px solid var(--brand); }
+  .qr-marco::before { top: 10px; left: 10px; border-right: 0; border-bottom: 0; border-radius: 10px 0 0 0; }
+  .qr-marco::after { bottom: 10px; right: 10px; border-left: 0; border-top: 0; border-radius: 0 0 10px 0; }
+  .scan { position: absolute; left: 20px; right: 20px; height: 3px; background: linear-gradient(90deg, transparent, var(--brand), transparent); box-shadow: 0 0 12px var(--brand); animation: scan 2.4s ease-in-out infinite; }
+  @keyframes scan { 0%, 100% { top: 22px; } 50% { top: calc(100% - 25px); } }
+  .cargando { display: grid; gap: 14px; justify-items: center; color: #5f6f68; font-size: 14px; text-align: center; }
+  .spinner { width: 42px; height: 42px; border-radius: 50%; border: 4px solid #e3e9e6; border-top-color: #0f9d63; animation: girar .9s linear infinite; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .nota-qr { margin-top: 24px; font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+
+  /* ---------- App ---------- */
+  .app { max-width: 1240px; margin: 0 auto; padding: 16px 16px 60px; }
+  .grilla { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; align-items: start; }
+
+  /* ---------- Pestañas: robot / manual ---------- */
+  .pestanas { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .pestanas button { border: 0; background: none; padding: 12px 18px; margin-bottom: -1px; border-bottom: 3px solid transparent; font-size: 15px; font-weight: 700; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .pestanas button:hover { color: var(--text); }
+  .pestanas button.activo { color: var(--brand); border-bottom-color: var(--brand); }
+  .banner-robot { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .robot-ico { width: 52px; height: 52px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; font-size: 26px; flex: none; transition: .2s; }
+  .banner-robot.on .robot-ico { background: var(--brand-soft); border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-glow); }
+  .banner-robot .txt { flex: 1; min-width: 220px; }
+  .banner-robot h2 { margin: 0; font-size: 20px; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+  .banner-robot p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  .banner-robot .solo-obra { margin: 12px 0 0; width: 100%; }
+  .col { display: grid; gap: 20px; min-width: 0; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; min-width: 0; }
+  .card-cab { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .card-cab h2 { font-size: 17px; margin: 0; letter-spacing: -.01em; }
+  .card-cab p { margin: 0; font-size: 13px; color: var(--muted); }
+  .paso-n { width: 32px; height: 32px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; transition: .2s; }
+  .card.hecho .paso-n { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .lateral { position: sticky; top: 84px; }
+
+  .btn-adjuntar { width: 100%; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 22px; border: 2px dashed var(--brand); border-radius: 16px; background: var(--brand-soft); color: var(--brand); cursor: pointer; text-align: left; transition: .15s; }
+  .btn-adjuntar:hover:not(:disabled) { border-style: solid; box-shadow: 0 0 0 4px var(--brand-glow); }
+  .btn-adjuntar:disabled { cursor: wait; opacity: .75; }
+  .btn-adjuntar b { display: block; font-size: 16px; }
+  .btn-adjuntar small { display: block; font-size: 12.5px; color: var(--muted); }
+  .carpeta-actual { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); min-width: 0; }
+  .carpeta-actual > div { min-width: 0; }
+  .carpeta-actual b { display: block; font-size: 14px; }
+  .carpeta-actual small { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .migas { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+  .migas button { border: 0; background: none; padding: 0; font: inherit; color: var(--brand); cursor: pointer; }
+  .migas button:hover { text-decoration: underline; }
+  .migas b { display: inline; font-size: 12px; color: var(--text); }
+  .lista-carpetas { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); max-height: 260px; }
+  .lista-carpetas .ico-carpeta { color: var(--brand); display: grid; flex: none; }
+
+  /* ---------- Archivos nuevos ---------- */
+  .card-cab > div:nth-child(2) { flex: 1; min-width: 0; }
+  .btn-auto { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; flex: none; }
+  .btn-auto i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .btn-auto.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+  .btn-auto.on i { background: var(--brand); box-shadow: 0 0 0 4px var(--brand-glow); }
+  .solo-obra { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted); margin: -6px 0 12px; cursor: pointer; }
+  .solo-obra input { margin-top: 3px; accent-color: var(--brand); }
+  .aviso-auto:empty { display: none; }
+  .aviso-auto { font-size: 13px; color: var(--muted); margin: -6px 0 12px; }
+  .lista-nuevos .fila-item { cursor: default; align-items: flex-start; }
+  .lista-nuevos .acciones { display: flex; gap: 6px; flex: none; align-items: center; }
+  .btn-chico { border: 1px solid var(--brand); background: var(--brand); color: #fff; border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .btn-chico.sec { background: var(--surface); color: var(--muted); border-color: var(--line); }
+  .btn-chico:disabled { opacity: .45; cursor: default; }
+  .nuevo-motivo { display: block; font-size: 12px; color: var(--warn); margin-top: 2px; }
+  .grupos-obra { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .grupos-obra summary { cursor: pointer; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .ayuda-mini { font-size: 12.5px; color: var(--muted); margin: 8px 0 10px; }
+  .fila-obra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .fila-obra b { flex: 1; min-width: 140px; font-size: 13.5px; }
+  .fila-obra select { flex: 1; min-width: 180px; padding: 6px 8px; }
+  .ico-carpeta { color: #f2b33d; display: grid; }
+
+  .btn-mini { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; width: 32px; height: 32px; display: grid; place-items: center; cursor: pointer; flex: none; color: var(--muted); }
+  .btn-mini:hover:not(:disabled) { color: var(--brand); border-color: var(--brand); }
+  .btn-mini:disabled { opacity: .4; cursor: default; }
+
+  .campo { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); outline: none; transition: .15s; }
+  .campo:focus { border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-glow); background: var(--surface); }
+  .buscador { position: relative; }
+  .buscador svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  .buscador .campo { padding-left: 36px; }
+
+  .vacio { color: var(--muted); font-size: 13px; padding: 14px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; grid-column: 1 / -1; }
+
+  .seccion-pdfs { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .barra-pdfs { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .barra-pdfs h3 { margin: 0; font-size: 15px; }
+  .contador { background: var(--brand-soft); color: var(--brand); font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+  .barra-pdfs .buscador { flex: 1; min-width: 180px; }
+  .enlace { border: 0; background: none; color: var(--brand); font-weight: 600; font-size: 13px; cursor: pointer; padding: 4px; }
+  .enlace:hover { text-decoration: underline; }
+
+  .lista { display: grid; gap: 6px; max-height: 360px; overflow: auto; padding: 2px; }
+  .fila-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; background: var(--surface); transition: .15s; min-width: 0; }
+  .fila-item:hover { border-color: color-mix(in srgb, var(--brand) 50%, var(--line)); }
+  .fila-item.sel { border-color: var(--brand); background: var(--brand-soft); }
+  .fila-item .info { flex: 1; min-width: 0; }
+  .fila-item .info b { display: block; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fila-item .info span { font-size: 12px; color: var(--muted); }
+  .chk { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--line); display: grid; place-items: center; flex: none; color: transparent; transition: .15s; }
+  .sel .chk { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .pdf-ico { position: relative; width: 34px; height: 40px; border-radius: 6px; background: var(--pdf-soft); color: var(--pdf); font-size: 9px; font-weight: 800; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; flex: none; letter-spacing: .03em; }
+  .pdf-ico::before { content: ""; position: absolute; top: 0; right: 0; border-style: solid; border-width: 0 10px 10px 0; border-color: transparent var(--surface) color-mix(in srgb, var(--pdf) 35%, transparent) transparent; }
+  .ver { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); flex: none; }
+  .ver:hover { background: var(--surface-2); color: var(--brand); }
+
+  .yo { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 1px dashed var(--brand); border-radius: 14px; background: var(--brand-soft); cursor: pointer; text-align: left; }
+  .yo:hover { border-style: solid; }
+  .yo.sel { border-style: solid; box-shadow: 0 0 0 3px var(--brand-glow); }
+  .yo b { display: block; }
+  .yo span { font-size: 13px; color: var(--muted); }
+  .etiqueta { display: block; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 18px 0 8px; }
+  .fila-campo { display: flex; gap: 8px; }
+  .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 9px 16px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: var(--brand); color: var(--brand); }
+  .tabs { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
+  .tabs button { border: 0; background: none; padding: 6px 12px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .tabs button.activo { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .fila-filtros { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .fila-filtros .buscador { flex: 1; min-width: 180px; }
+  .error { color: var(--error); font-size: 13px; margin-top: 8px; }
+  .error:empty { display: none; }
+
+  /* ---------- Vista previa tipo celular ---------- */
+  .telefono { border-radius: 22px; background: var(--phone); padding: 8px; box-shadow: 0 20px 40px -16px rgba(0,0,0,.35); }
+  .tel-cab { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #202c33; color: #e9edef; border-radius: 16px 16px 0 0; }
+  .tel-cab b { display: block; font-size: 14px; line-height: 1.2; }
+  .tel-cab span { font-size: 12px; color: #8696a0; }
+  .chat { background-color: var(--chat-bg); background-image: radial-gradient(var(--chat-dots) 1.2px, transparent 1.2px); background-size: 14px 14px; border-radius: 0 0 16px 16px; padding: 14px 12px; min-height: 230px; max-height: 340px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+  .burbuja { align-self: flex-end; max-width: 88%; background: var(--bubble); color: var(--bubble-text); border-radius: 10px 2px 10px 10px; padding: 5px; font-size: 13.5px; box-shadow: 0 1px 1px rgba(0,0,0,.1); animation: entrar .25s ease; }
+  @keyframes entrar { from { opacity: 0; transform: translateY(6px); } }
+  .burbuja .texto { padding: 3px 6px 0; white-space: pre-wrap; word-break: break-word; }
+  .doc { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.06); border-radius: 8px; padding: 10px; }
+  .doc .pdf-ico { width: 28px; height: 34px; font-size: 8px; padding-bottom: 4px; background: #fff; color: #e5484d; }
+  .doc .pdf-ico::before { border-color: transparent var(--bubble) rgba(229,72,77,.35) transparent; }
+  a.doc { color: inherit; text-decoration: none; }
+  a.doc:hover { background: rgba(0,0,0,.1); }
+  .burbuja .para { font-size: 11.5px; font-weight: 700; color: var(--brand); padding: 2px 6px 4px; }
+  .doc b { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 210px; }
+  .doc span { font-size: 11px; color: var(--bubble-meta); }
+  .meta { text-align: right; font-size: 10.5px; color: var(--bubble-meta); padding: 2px 6px 0; display: flex; justify-content: flex-end; align-items: center; gap: 3px; }
+  .meta svg { color: #53bdeb; }
+  .mas { align-self: center; background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--muted); font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 8px; }
+  .chat-vacio { margin: auto; text-align: center; color: var(--bubble-meta); font-size: 13px; background: color-mix(in srgb, var(--surface) 80%, transparent); padding: 8px 14px; border-radius: 8px; }
+
+  .ajustes { margin-top: 18px; display: grid; gap: 14px; }
+  .ajustes textarea { resize: vertical; min-height: 64px; }
+  .ayuda { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .ayuda code { background: var(--surface-2); border: 1px solid var(--line); padding: 1px 6px; border-radius: 5px; font-size: 11px; cursor: pointer; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-size: 14px; }
+  .switch input { display: none; }
+  .switch i { width: 40px; height: 22px; border-radius: 999px; background: var(--line); position: relative; transition: .2s; flex: none; }
+  .switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: .2s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .switch input:checked + i { background: var(--brand); }
+  .switch input:checked + i::after { left: 21px; }
+  .rango { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  .rango input { flex: 1; accent-color: var(--brand); }
+  .rango output { font-weight: 700; min-width: 34px; text-align: right; }
+  .aviso { display: flex; gap: 10px; padding: 12px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: 13px; margin-top: 14px; }
+
+  .enviar { margin-top: 16px; width: 100%; border: 0; border-radius: 14px; padding: 15px; font-size: 15px; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--brand), var(--brand-strong)); box-shadow: 0 8px 20px -6px var(--brand-glow); cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px; transition: .15s; }
+  .enviar:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 24px -6px var(--brand-glow); }
+  .enviar:disabled { background: var(--line); color: var(--muted); box-shadow: none; cursor: not-allowed; }
+  .falta { text-align: center; font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+  .progreso { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+  .progreso-cab { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 8px; gap: 8px; }
+  .barra { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; }
+  .barra div { height: 100%; width: 0; background: linear-gradient(90deg, var(--brand), var(--brand-strong)); border-radius: 999px; transition: width .4s; }
+  .registro { margin-top: 10px; max-height: 150px; overflow: auto; font-size: 12px; display: grid; gap: 3px; }
+  .registro div { display: flex; gap: 8px; }
+  .registro time { color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+  .registro .e { color: var(--error); }
+  .btn-cancelar { border: 0; background: none; color: var(--error); font-weight: 600; font-size: 13px; cursor: pointer; }
+
+  /* ---------- Resumen ---------- */
+  .campos { display: grid; gap: 8px; }
+  .campo-fila { display: grid; grid-template-columns: 1fr 1.4fr 36px; gap: 8px; align-items: center; }
+  .campo-cab { display: grid; grid-template-columns: 1fr 1.4fr 36px; gap: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .quitar { width: 36px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; color: var(--muted); display: grid; place-items: center; }
+  .quitar:hover { color: var(--error); border-color: var(--error); }
+  .agregar { margin-top: 8px; border: 1px dashed var(--line); background: none; border-radius: 10px; padding: 9px; width: 100%; font-weight: 600; font-size: 13px; color: var(--brand); cursor: pointer; }
+  .agregar:hover { border-color: var(--brand); background: var(--brand-soft); }
+  .vars { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .vars button { border: 1px solid var(--line); background: var(--surface-2); border-radius: 6px; padding: 2px 8px; font: 12px ui-monospace, Consolas, monospace; cursor: pointer; color: var(--text); }
+  .vars button:hover { border-color: var(--brand); color: var(--brand); }
+  .resumenes { display: grid; gap: 10px; max-height: 620px; overflow: auto; padding: 2px; }
+  .resumen-item { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--surface); }
+  .resumen-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; min-width: 0; }
+  .resumen-cab b { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: var(--surface-2); color: var(--muted); }
+  .pill.ok { background: var(--brand-soft); color: var(--brand); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .envios { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .envios .pill { font-style: normal; }
+  .resumen-item textarea { min-height: 84px; resize: vertical; }
+  .resumen-pie { display: flex; gap: 12px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+  .texto-pdf { margin-top: 8px; max-height: 220px; overflow: auto; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 6px; font: 12px/1.45 ui-monospace, Consolas, monospace; }
+  .texto-pdf div { padding: 3px 8px; border-radius: 6px; cursor: pointer; word-break: break-word; }
+  .texto-pdf div:hover { background: var(--brand-soft); color: var(--brand); }
+  .texto-pdf p { margin: 4px 8px 8px; font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: var(--muted); }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 20px); opacity: 0; background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 12px; font-size: 14px; font-weight: 600; transition: .25s; pointer-events: none; z-index: 20; max-width: calc(100% - 32px); }
+  .toast.ver { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 980px) {
+    .grilla { grid-template-columns: 1fr; }
+    .lateral { position: static; }
+  }
+  @media (max-width: 720px) {
+    .conexion { margin: 20px auto; }
+    .conexion-card { grid-template-columns: 1fr; padding: 24px; gap: 28px; justify-items: center; }
+    .qr-marco { width: 250px; height: 250px; }
+    .usuario .datos, .marca span { display: none; }
+    .card { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="logo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+    </div>
+    <div class="marca"><b>Enviador de WhatsApp</b><span>PDFs · localhost</span></div>
+    <div class="top-der">
+      <div class="chip-estado"><i class="punto" id="punto"></i><span id="estadoTexto">Iniciando…</span></div>
+      <div class="usuario" id="usuario" hidden>
+        <div class="avatar sm" id="usuarioAvatar"></div>
+        <div class="datos"><b id="usuarioNombre"></b><br><span id="usuarioNumero"></span></div>
+        <button class="btn-icono" id="btnSalir" title="Cerrar sesión de WhatsApp">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Conexión -->
+<section class="conexion" id="vistaConexion">
+  <div class="conexion-card">
+    <div>
+      <h1>Conecta tu WhatsApp</h1>
+      <p class="lead" id="estadoAyuda">Preparando WhatsApp Web, tarda unos segundos…</p>
+      <ol class="pasos-qr">
+        <li><span>Abre <b>WhatsApp</b> en tu celular.</span></li>
+        <li><span>Toca <b>⋮ Menú</b> o <b>Configuración</b> y elige <b>Dispositivos vinculados</b>.</span></li>
+        <li><span>Toca <b>Vincular un dispositivo</b>.</span></li>
+        <li><span>Apunta la cámara a este código.</span></li>
+      </ol>
+      <div class="nota-qr">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        La sesión se guarda solo en esta computadora.
+      </div>
+    </div>
+    <div class="qr-marco">
+      <img id="qrImg" alt="Código QR" hidden>
+      <div class="scan" id="scan" hidden></div>
+      <div class="cargando" id="qrCargando"><div class="spinner"></div><span id="qrCargandoTexto">Generando código…</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- App -->
+<div class="app" id="vistaApp" hidden>
+  <nav class="pestanas" id="pestanas">
+    <button data-p="robot"><i class="punto" id="puntoRobot"></i>🤖 Robot enviando</button>
+    <button data-p="manual">✋ Envío manual</button>
+  </nav>
+
+  <!-- Pestaña 1: lo que el robot envía solo -->
+  <div class="grilla" id="tabRobot">
+  <div class="col">
+
+    <section class="card banner-robot" id="bannerRobot">
+      <div class="robot-ico">🤖</div>
+      <div class="txt"><h2 id="robotTitulo">Robot</h2><p id="robotSub"></p></div>
+      <button class="btn-auto" id="btnAuto" title="Encender o apagar el envío automático"><i></i><span>Automático: apagado</span></button>
+      <label class="solo-obra"><input type="checkbox" id="chkSoloObra"> <span><b>Basta con la obra:</b> se envía aunque falte el RUC o no se haya verificado el pago</span></label>
+    </section>
+
+    <!-- Detector de PDFs nuevos -->
+    <section class="card" id="cardNuevos">
+      <div class="card-cab">
+        <div class="paso-n">★</div>
+        <div><h2>Archivos nuevos</h2><p id="nuevosAyuda">PDFs que Tesorería pone en «PARA ENVIAR WHATSAPP», dentro de la carpeta de cada obra.</p></div>
+      </div>
+      <div class="aviso-auto" id="avisoAuto"></div>
+      <div class="lista lista-nuevos" id="listaNuevos"></div>
+      <details class="grupos-obra">
+        <summary>Grupos por obra <span class="contador" id="gruposContador">0</span></summary>
+        <p class="ayuda-mini">Cada carpeta de obra envía sus PDFs a su grupo. Las carpetas sin grupo quedan para revisar.</p>
+        <div class="lista" id="listaGruposObra"></div>
+      </details>
+    </section>
+  </div>
+
+  <aside class="lateral" id="ladoRobot">
+    <section class="card">
+      <div class="card-cab">
+        <div class="paso-n">✓</div>
+        <div><h2>Último enviado</h2><p id="ultimoAyuda">Lo más reciente que salió por WhatsApp.</p></div>
+      </div>
+      <div class="telefono">
+        <div class="tel-cab">
+          <div class="avatar sm" id="telAvatarR" style="background:#6a7175">?</div>
+          <div><b id="telNombreR">Cargando…</b><span id="telSubR"></span></div>
+        </div>
+        <div class="chat" id="chatRobot"></div>
+      </div>
+    </section>
+  </aside>
+  </div>
+
+  <!-- Pestaña 2: envío manual -->
+  <div class="grilla" id="tabManual" hidden>
+  <div class="col">
+
+    <!-- Carpeta -->
+    <section class="card" id="cardCarpeta">
+      <div class="card-cab">
+        <div class="paso-n">1</div>
+        <div><h2>Elige tu carpeta</h2><p>La carpeta donde están los PDFs que quieres enviar.</p></div>
+      </div>
+      <button class="btn-adjuntar" id="btnElegir">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.6a2 2 0 0 1 1.5.7L12 6.3h6.5A2.5 2.5 0 0 1 21 8.8v8.7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5Z"/></svg>
+        <span><b id="btnElegirTexto">Elige tu carpeta</b><small id="btnElegirAyuda">Se abre la ventana de Windows para buscarla</small></span>
+      </button>
+      <div class="carpeta-actual" id="carpetaActual" hidden>
+        <button class="btn-mini" id="btnSubir" title="Volver a la carpeta de arriba" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <span class="ico-carpeta"></span>
+        <div><b id="carpetaNombre"></b><small id="carpetaRuta"></small><div class="migas" id="migas"></div></div>
+      </div>
+      <div class="error" id="errCarpeta"></div>
+
+      <div class="seccion-pdfs" id="seccionCarpetas" hidden>
+        <div class="barra-pdfs">
+          <h3>Carpetas</h3>
+          <span class="contador" id="carpetaContador">0</span>
+          <div class="buscador">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="campo" type="text" id="buscarCarpeta" placeholder="Filtrar carpetas…">
+          </div>
+        </div>
+        <div class="lista lista-carpetas" id="listaCarpetas"></div>
+      </div>
+
+      <div class="seccion-pdfs" id="seccionPdfs" hidden>
+        <div class="barra-pdfs">
+          <h3>PDFs</h3>
+          <span class="contador" id="pdfContador">0</span>
+          <div class="buscador">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="campo" type="text" id="buscarPdf" placeholder="Filtrar PDFs…">
+          </div>
+          <button class="enlace" id="btnTodos">Marcar todos</button>
+          <button class="enlace" id="btnNinguno">Ninguno</button>
+        </div>
+        <div class="lista" id="listaPdfs"></div>
+      </div>
+    </section>
+
+    <!-- Resumen -->
+    <section class="card" id="cardResumen">
+      <div class="card-cab">
+        <div class="paso-n">2</div>
+        <div><h2>Arma el resumen</h2><p>Saca datos del texto de cada PDF y arma el mensaje que lo acompaña.</p></div>
+      </div>
+
+      <span class="etiqueta" style="margin-top:0">Datos a sacar del PDF</span>
+      <div class="campo-cab" id="camposCab"><span>Nombre del dato</span><span>Texto que aparece antes, en el PDF</span><span></span></div>
+      <div class="campos" id="campos"></div>
+      <button class="agregar" id="btnAgregarCampo">+ Agregar dato</button>
+      <div class="ayuda">Truco: toca <b>Ver texto del PDF</b> en cualquier resumen y haz clic en una línea, por ejemplo “Cliente: Juan Pérez”, para crear el dato automáticamente.</div>
+
+      <span class="etiqueta">Plantilla del mensaje</span>
+      <textarea class="campo" id="mensaje" rows="4"></textarea>
+      <div class="vars" id="vars"></div>
+
+      <span class="etiqueta">Resumen de cada PDF <span style="text-transform:none;letter-spacing:0;font-weight:500">(puedes corregirlo)</span></span>
+      <div class="resumenes" id="resumenes"></div>
+    </section>
+
+    <!-- Destino -->
+    <section class="card" id="cardDestino">
+      <div class="card-cab">
+        <div class="paso-n">3</div>
+        <div><h2>¿A quién se lo envías?</h2><p>Para probar, envíatelo a ti mismo. Luego cámbialo por el grupo real.</p></div>
+      </div>
+      <button class="yo" id="btnYo">
+        <div class="avatar" id="yoAvatar" style="background: var(--brand)">Yo</div>
+        <div><b>Enviarme a mí mismo</b><span>Llega a tu chat “Tú”, ideal para pruebas</span></div>
+      </button>
+
+      <span class="etiqueta">Un número</span>
+      <div class="fila-campo">
+        <input class="campo" type="text" id="numeroInput" placeholder="Con código de país, ej. 51987654321" inputmode="tel">
+        <button class="btn" id="btnNumero">Usar</button>
+      </div>
+
+      <span class="etiqueta">Tus chats</span>
+      <div class="fila-filtros">
+        <div class="buscador">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input class="campo" type="text" id="buscarChat" placeholder="Buscar contacto o grupo…">
+        </div>
+        <div class="tabs" id="tabs">
+          <button data-tipo="todos" class="activo">Todos</button>
+          <button data-tipo="contacto">Contactos</button>
+          <button data-tipo="grupo">Grupos</button>
+        </div>
+        <button class="btn-mini" id="btnRecargarChats" title="Recargar chats">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+        </button>
+      </div>
+      <div class="lista" id="listaChats"></div>
+      <div class="error" id="errDestino"></div>
+    </section>
+  </div>
+
+  <!-- Lateral: vista previa y envío -->
+  <aside class="lateral" id="ladoManual">
+    <section class="card" id="cardEnvio">
+      <div class="card-cab">
+        <div class="paso-n">4</div>
+        <div><h2>Revisa y envía</h2><p>Así se verá en el chat.</p></div>
+      </div>
+
+      <div class="telefono">
+        <div class="tel-cab">
+          <div class="avatar sm" id="telAvatar" style="background:#6a7175">?</div>
+          <div><b id="telNombre">Sin destino</b><span id="telSub">Elige a quién enviar</span></div>
+        </div>
+        <div class="chat" id="chat"></div>
+      </div>
+
+      <div class="ayuda" id="tiempoEstimado"></div>
+      <div id="avisoGrupo"></div>
+
+      <button class="enviar" id="btnEnviar" disabled>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+        <span id="btnEnviarTexto">Enviar</span>
+      </button>
+      <div class="falta" id="falta"></div>
+      <div class="error" id="errEnvio"></div>
+    </section>
+  </aside>
+  </div>
+
+  <!-- Compartido: se muestra en el lateral de la pestaña abierta -->
+  <section class="card" id="cardHoy" style="margin-top:20px">
+      <div class="card-cab">
+        <div class="paso-n">⏱</div>
+        <div><h2>Envíos de hoy</h2><p>Protección anti-bloqueo de WhatsApp.</p></div>
+      </div>
+      <div class="ayuda" style="margin:0">Pausa al azar de <b>8 a 15 s</b> entre PDFs y un descanso de <b>3 a 5 min</b> cada 10 a 15 envíos. Máximo <b id="limiteMax">100</b> envíos por día.</div>
+      <div class="progreso-cab" style="margin:10px 0 6px"><span>Enviados hoy</span><span id="limiteTexto">—</span></div>
+      <div class="barra"><div id="limiteBarra"></div></div>
+
+      <div class="progreso" id="progreso" hidden>
+        <div class="progreso-cab">
+          <span id="progresoTexto">Enviando…</span>
+          <button class="btn-cancelar" id="btnCancelar" hidden>Cancelar</button>
+        </div>
+        <div class="barra"><div id="barra"></div></div>
+        <div class="registro" id="registro"></div>
+      </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const leer = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const unir = (dir, nombre) => dir.replace(/[\\/]$/, '') + '\\' + nombre;
+const sinPdf = (n) => n.replace(/\.pdf$/i, '');
+const mb = (b) => b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1024 / 1024).toFixed(1) + ' MB';
+const horaCorta = () => new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+
+const ICO = {
+  check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  ticks: '<svg width="16" height="11" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m1 6 3 3 6-7"/><path d="m6 9 1 0.5 6-7.5"/></svg>',
+  carpeta: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h3.6a2 2 0 0 1 1.5.7L12 6.3h6.5A2.5 2.5 0 0 1 21 8.8v8.7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5Z"/></svg>',
+  ojo: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+  alerta: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+};
+
+function colorDe(texto) {
+  let h = 0;
+  for (const c of String(texto)) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return `hsl(${h} 45% 45%)`;
+}
+function iniciales(nombre) {
+  const p = String(nombre).replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).filter(Boolean);
+  return ((p[0]?.[0] || '#') + (p[1]?.[0] || '')).toUpperCase();
+}
+function avatarHtml(d, clase = '') {
+  if (d.tipo === 'grupo') return `<div class="avatar ${clase}" style="background:${colorDe(d.nombre)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-3-5.5"/></svg></div>`;
+  return `<div class="avatar ${clase}" style="background:${colorDe(d.nombre)}">${esc(iniciales(d.nombre))}</div>`;
+}
+
+let toastTimer;
+function toast(texto) {
+  $('toast').textContent = texto;
+  $('toast').classList.add('ver');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('ver'), 2600);
+}
+
+async function api(url, opciones) {
+  const r = await fetch(url, opciones);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'Error ' + r.status);
+  return data;
+}
+const post = (url, body) => api(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+
+const st = {
+  usuario: null, carpeta: null, padre: null, raiz: leer('raiz'), carpetas: [], pdfs: [], seleccion: new Set(), chats: [], filtro: 'todos', destino: leer('destino'), conectado: false, envioActivo: false,
+  campos: leer('campos') || [], // [{ nombre: 'Cliente', etiqueta: 'Cliente:' }]
+  textos: {},                   // ruta del PDF → { estado: 'cargando' | 'ok' | 'error', texto, error }
+  proveedores: {},              // ruta del PDF → { estado, orden, ruc, razon, concepto, fuente, encontrado }
+  editados: {},                 // ruta del PDF → resumen corregido a mano
+  abiertos: new Set(),          // PDFs con el texto completo a la vista
+};
+
+// ---------- Conexión ----------
+async function revisarEstado() {
+  try {
+    const e = await api('/api/estado');
+    const conectado = e.estado === 'listo';
+
+    const info = {
+      iniciando: ['Iniciando…', 'warn', 'Preparando WhatsApp Web, tarda unos segundos…', 'Abriendo WhatsApp Web…'],
+      qr: ['Esperando escaneo', 'warn', 'Escanea el código con tu celular para empezar.', ''],
+      autenticando: ['Conectando…', 'warn', '¡Listo! Cargando tus chats…', 'Cargando tus chats…'],
+      listo: ['Conectado', 'ok', '', ''],
+      error: ['Error', '', 'No se pudo conectar. Cierra la terminal y vuelve a ejecutar “npm run web”.', 'Error al conectar'],
+    }[e.estado] || [e.estado, '', '', ''];
+
+    $('estadoTexto').textContent = info[0];
+    $('punto').className = 'punto ' + info[1];
+    $('estadoAyuda').textContent = info[2];
+    $('qrCargandoTexto').textContent = info[3];
+    const hayQr = e.estado === 'qr' && e.qr;
+    $('qrImg').hidden = $('scan').hidden = !hayQr;
+    $('qrCargando').hidden = !!hayQr;
+    if (hayQr && $('qrImg').src !== e.qr) $('qrImg').src = e.qr;
+
+    $('vistaConexion').hidden = conectado;
+    $('vistaApp').hidden = !conectado;
+    $('usuario').hidden = !conectado;
+
+    if (conectado && !st.conectado) {
+      st.conectado = true;
+      st.usuario = e.usuario;
+      $('usuarioNombre').textContent = e.usuario.nombre || 'Mi WhatsApp';
+      $('usuarioNumero').textContent = '+' + e.usuario.numero;
+      $('usuarioAvatar').textContent = iniciales(e.usuario.nombre || 'Yo');
+      $('usuarioAvatar').style.background = colorDe(e.usuario.nombre || 'Yo');
+      cargarChats();
+      actualizar();
+    }
+    st.conectado = conectado;
+    if (e.envio?.limite) pintarLimite(e.envio.limite);
+    if (e.envio?.destino) pintarEnvio(e.envio);
+  } catch {
+    $('estadoTexto').textContent = 'Bot detenido';
+    $('punto').className = 'punto';
+    $('estadoAyuda').textContent = 'No hay conexión con el bot. Vuelve a ejecutar “npm run web” en la terminal.';
+    $('qrCargandoTexto').textContent = 'Bot detenido';
+  }
+}
+
+$('btnSalir').onclick = async () => {
+  if (!confirm('¿Cerrar la sesión de WhatsApp? Tendrás que escanear el QR otra vez.')) return;
+  try {
+    const r = await post('/api/cerrar-sesion');
+    st.chats = [];
+    toast(r.avisado ? 'Sesión cerrada' : 'Sesión cerrada en esta compu. Quita el dispositivo en tu celular: Dispositivos vinculados.');
+    revisarEstado();
+  } catch (e) {
+    toast(e.message);
+  }
+};
+
+// ---------- Carpeta ----------
+// Envío ya registrado (en el Excel) de este PDF al destino elegido
+const envioAlDestino = (p, d = st.destino) => d && (p.envios || []).find((e) => (e.id ? e.id === d.id : e.grupo === d.nombre));
+const pendientes = () => new Set(st.pdfs.filter((p) => !envioAlDestino(p)).map((p) => p.nombre));
+
+// La carpeta elegida en la ventana de Windows es la "raíz": desde ahí se entra a sus carpetas internas
+const dentroDe = (ruta, raiz) => !!raiz && (ruta.toLowerCase() === raiz.toLowerCase() || ruta.toLowerCase().startsWith(raiz.toLowerCase().replace(/[\\/]$/, '') + '\\'));
+const nombreDe = (ruta) => ruta.split(/[\\/]/).filter(Boolean).pop() || ruta;
+
+// Muestra las carpetas internas y los PDFs; al cambiar de carpeta se marcan los que aún no se enviaron al destino
+async function abrirCarpeta(ruta, { raiz } = {}) {
+  $('errCarpeta').textContent = '';
+  try {
+    const d = await api('/api/carpeta?ruta=' + encodeURIComponent(ruta));
+    if (raiz) st.raiz = d.ruta;
+    else if (!dentroDe(d.ruta, st.raiz)) st.raiz = d.ruta;
+    guardar('raiz', st.raiz);
+    if (st.carpeta !== d.ruta) {
+      st.pdfs = d.pdfs;
+      st.seleccion = pendientes();
+      $('buscarPdf').value = '';
+      $('buscarCarpeta').value = '';
+    }
+    // Los de esta carpeta se vuelven a buscar por si los Excel cambiaron
+    st.proveedores = Object.fromEntries(Object.entries(st.proveedores).filter(([k]) => !k.toLowerCase().startsWith(unir(d.ruta, '').toLowerCase())));
+    st.carpeta = d.ruta;
+    st.padre = d.padre;
+    st.pdfs = d.pdfs;
+    st.carpetas = d.carpetas;
+    guardar('carpeta', d.ruta);
+    $('carpetaActual').hidden = false;
+    $('carpetaActual').querySelector('.ico-carpeta').innerHTML = ICO.carpeta;
+    $('carpetaNombre').textContent = nombreDe(d.ruta);
+    $('carpetaRuta').textContent = d.ruta;
+    $('carpetaRuta').title = d.ruta;
+    pintarMigas();
+    $('btnElegirTexto').textContent = 'Cambiar carpeta';
+    $('seccionPdfs').hidden = false;
+    pintarCarpetas();
+    pintarPdfs();
+  } catch (e) {
+    $('errCarpeta').textContent = e.message;
+  }
+}
+
+// Camino desde la raíz hasta la carpeta abierta, ej. 2026 › 029. Uchumarca; cada parte lleva a esa carpeta
+function pintarMigas() {
+  const enRaiz = st.carpeta.toLowerCase() === st.raiz.toLowerCase();
+  $('btnSubir').hidden = enRaiz;
+  if (enRaiz) return $('migas').innerHTML = '';
+  const partes = st.carpeta.slice(st.raiz.replace(/[\\/]$/, '').length).split(/[\\/]/).filter(Boolean);
+  let ruta = st.raiz;
+  const migas = [`<button data-ruta="${esc(ruta)}">${esc(nombreDe(st.raiz))}</button>`];
+  partes.forEach((p, i) => {
+    ruta = unir(ruta, p);
+    migas.push(i === partes.length - 1 ? `<b>${esc(p)}</b>` : `<button data-ruta="${esc(ruta)}">${esc(p)}</button>`);
+  });
+  $('migas').innerHTML = migas.join('<span>›</span>');
+  $('migas').querySelectorAll('[data-ruta]').forEach((b) => b.onclick = () => abrirCarpeta(b.dataset.ruta));
+}
+
+function pintarCarpetas() {
+  const q = $('buscarCarpeta').value.trim().toLowerCase();
+  const lista = st.carpetas.filter((c) => !q || c.nombre.toLowerCase().includes(q));
+  $('seccionCarpetas').hidden = !st.carpetas.length;
+  $('carpetaContador').textContent = st.carpetas.length;
+  $('listaCarpetas').innerHTML = lista.length ? lista.map((c) => `
+    <div class="fila-item" data-c="${esc(c.nombre)}">
+      <span class="ico-carpeta">${ICO.carpeta}</span>
+      <div class="info"><b title="${esc(c.nombre)}">${esc(c.nombre)}</b><span>${[c.pdfs ? `${c.pdfs} PDF${c.pdfs > 1 ? 's' : ''}` : 'Sin PDFs', c.carpetas ? `${c.carpetas} carpeta${c.carpetas > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')}</span></div>
+    </div>`).join('') : '<div class="vacio">Ninguna carpeta coincide con el filtro.</div>';
+  $('listaCarpetas').querySelectorAll('[data-c]').forEach((el) => el.onclick = () => abrirCarpeta(unir(st.carpeta, el.dataset.c)));
+}
+
+function pintarPdfs() {
+  const q = $('buscarPdf').value.trim().toLowerCase();
+  const visibles = st.pdfs.filter((p) => !q || p.nombre.toLowerCase().includes(q));
+  $('pdfContador').textContent = st.pdfs.length ? `${st.seleccion.size} de ${st.pdfs.length} marcados` : '0';
+  $('listaPdfs').innerHTML = visibles.length ? visibles.map((p) => {
+    const sel = st.seleccion.has(p.nombre);
+    const aqui = envioAlDestino(p);
+    const otros = (p.envios || []).filter((e) => e !== aqui);
+    const envios = (aqui ? `<i class="pill ok" title="${esc(aqui.fecha)}">✓ Ya enviado a este grupo · ${esc(aqui.fecha)}</i>` : '')
+      + otros.map((e) => `<i class="pill" title="${esc(e.fecha)}">Enviado a ${esc(e.grupo)}</i>`).join('');
+    return `<div class="fila-item ${sel ? 'sel' : ''}" data-p="${esc(p.nombre)}">
+      <span class="chk">${ICO.check}</span>
+      <span class="pdf-ico">PDF</span>
+      <div class="info"><b>${esc(sinPdf(p.nombre))}</b><span>${mb(p.tamano)} · ${new Date(p.modificado).toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' })}</span>${envios ? `<div class="envios">${envios}</div>` : ''}</div>
+      <a class="ver" target="_blank" title="Ver PDF" href="/api/pdf?ruta=${encodeURIComponent(unir(st.carpeta, p.nombre))}">${ICO.ojo}</a>
+    </div>`;
+  }).join('') : `<div class="vacio">${st.pdfs.length ? 'Ningún PDF coincide con el filtro.' : st.carpetas.length ? 'Esta carpeta no tiene PDFs sueltos. Entra a una de sus carpetas de arriba.' : 'Esta carpeta no tiene PDFs. Elige otra carpeta.'}</div>`;
+  $('listaPdfs').querySelectorAll('[data-p]').forEach((el) => el.onclick = (ev) => {
+    if (ev.target.closest('a')) return;
+    const n = el.dataset.p;
+    st.seleccion.has(n) ? st.seleccion.delete(n) : st.seleccion.add(n);
+    pintarPdfs();
+  });
+  pintarResumenes();
+  cargarTextos();
+  cargarProveedores();
+}
+
+$('btnElegir').onclick = async () => {
+  const b = $('btnElegir');
+  b.disabled = true;
+  const textoAntes = $('btnElegirTexto').textContent;
+  $('btnElegirTexto').textContent = 'Elige la carpeta en la ventana que se abrió…';
+  $('btnElegirAyuda').textContent = 'Si no la ves, búscala en la barra de tareas';
+  try {
+    const r = await post('/api/elegir-carpeta', { inicial: st.carpeta });
+    if (r.cancelado) $('btnElegirTexto').textContent = textoAntes;
+    else await abrirCarpeta(r.ruta, { raiz: true });
+  } catch (e) {
+    $('errCarpeta').textContent = e.message;
+    $('btnElegirTexto').textContent = textoAntes;
+  }
+  b.disabled = false;
+  $('btnElegirAyuda').textContent = 'Se abre la ventana de Windows para buscarla';
+};
+$('buscarPdf').oninput = pintarPdfs;
+$('buscarCarpeta').oninput = pintarCarpetas;
+$('btnSubir').onclick = () => st.padre && abrirCarpeta(st.padre);
+$('btnTodos').onclick = () => { st.seleccion = new Set(st.pdfs.map((p) => p.nombre)); pintarPdfs(); };
+$('btnNinguno').onclick = () => { st.seleccion.clear(); pintarPdfs(); };
+
+// ---------- Destino ----------
+async function cargarChats() {
+  $('listaChats').innerHTML = '<div class="vacio">Cargando tus chats…</div>';
+  try {
+    st.chats = await api('/api/chats');
+    pintarChats();
+  } catch (e) {
+    $('listaChats').innerHTML = `<div class="vacio">${esc(e.message)}</div>`;
+  }
+}
+
+function pintarChats() {
+  const q = $('buscarChat').value.trim().toLowerCase();
+  const lista = st.chats.filter((c) => (st.filtro === 'todos' || c.tipo === st.filtro) &&
+    (!q || c.nombre.toLowerCase().includes(q) || (c.numero || '').includes(q))).slice(0, 200);
+  $('listaChats').innerHTML = lista.length ? lista.map((c) => `
+    <div class="fila-item ${st.destino?.id === c.id ? 'sel' : ''}" data-id="${esc(c.id)}">
+      ${avatarHtml(c)}
+      <div class="info"><b>${esc(c.nombre)}</b><span>${c.tipo === 'grupo' ? 'Grupo' : c.numero ? '+' + esc(c.numero) : 'Contacto'}</span></div>
+      <span class="chk">${ICO.check}</span>
+    </div>`).join('') : '<div class="vacio">Sin resultados.</div>';
+  $('listaChats').querySelectorAll('[data-id]').forEach((el) => el.onclick = () => elegirDestino(st.chats.find((c) => c.id === el.dataset.id)));
+}
+
+// Al cambiar de grupo se marcan los PDFs que aún no se le enviaron
+function elegirDestino(d) {
+  const cambio = d?.id !== st.destino?.id;
+  st.destino = d;
+  if (cambio && st.pdfs.length) {
+    st.seleccion = pendientes();
+    pintarPdfs();
+  }
+  guardar('destino', d);
+  $('errDestino').textContent = '';
+  $('btnYo').classList.toggle('sel', !!d && d.id === st.usuario?.id);
+  pintarChats();
+  actualizar();
+}
+
+$('btnYo').onclick = () => st.usuario && elegirDestino({ id: st.usuario.id, nombre: 'Yo mismo', tipo: 'contacto', numero: st.usuario.numero });
+$('btnNumero').onclick = async () => {
+  $('errDestino').textContent = '';
+  try { elegirDestino(await api('/api/numero?numero=' + encodeURIComponent($('numeroInput').value))); toast('Número verificado'); }
+  catch (e) { $('errDestino').textContent = e.message; }
+};
+$('numeroInput').onkeydown = (e) => { if (e.key === 'Enter') $('btnNumero').click(); };
+$('buscarChat').oninput = pintarChats;
+$('btnRecargarChats').onclick = cargarChats;
+document.querySelectorAll('#tabs button').forEach((b) => b.onclick = () => {
+  st.filtro = b.dataset.tipo;
+  document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('activo', x === b));
+  pintarChats();
+});
+
+// ---------- Resumen a partir del texto del PDF ----------
+function seleccionados() {
+  return st.pdfs.filter((p) => st.seleccion.has(p.nombre));
+}
+// Los PDFs del detector traen su propia carpeta; los de la lista son de la carpeta abierta
+const claveDe = (p) => unir(p.carpeta || st.carpeta, p.nombre);
+
+// Minúsculas y sin tildes, letra por letra para no cambiar las posiciones del texto
+const norm = (s) => [...String(s)].map((c) => c.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') || c).join('');
+
+// Busca la etiqueta (ej. "Cliente:") y devuelve lo que sigue en esa línea, o la línea siguiente si está vacía
+function extraer(texto, etiqueta) {
+  const et = norm(etiqueta).trim();
+  if (!et) return null;
+  const lineas = texto.split('\n');
+  for (let i = 0; i < lineas.length; i++) {
+    const idx = norm(lineas[i]).indexOf(et);
+    if (idx < 0) continue;
+    let valor = lineas[i].slice(idx + et.length).replace(/^[\s:.\-–=]+/, '').trim();
+    // Si la línea siguiente es otra etiqueta ("Proveedor:"), este dato está vacío
+    if (!valor && lineas[i + 1] && !/:\s*$/.test(lineas[i + 1])) valor = lineas[i + 1].trim();
+    if (valor) return valor;
+  }
+  return null;
+}
+
+// Datos que salen de los Excel "Control Documentario" (se buscan por la OC/OS o el RUC del nombre del PDF)
+// {Operacion}, {Orden} y {Referencia} salen del nombre del archivo: "11492. 029-OC-01-518-2026_3ER PAGO CONCRETOGOVIZA"
+// ({Referencia} usa la del comprobante si el nombre no la trae; {Concepto} es lo mismo, se mantiene por plantillas antiguas)
+// {RUC} es el número (RUC o DNI) y {TipoDoc} dice cuál es: "RUC" o "DNI"
+// {Beneficiario} es el titular de la cuenta a la que se pagó, según el comprobante; no se repite si es el mismo proveedor
+// {Monto} es el importe del comprobante con su moneda: "S/ 6,395.50"
+const montoTexto = (p) => (typeof p.monto === 'number' ? `${p.moneda || 'S/'} ${p.monto.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '');
+const VARS_PROVEEDOR = {
+  monto: montoTexto,
+  operacion: (p) => p.operacion,
+  orden: (p) => p.ordenTexto || p.orden,
+  referencia: (p) => p.conceptoArchivo || p.referenciaBanco || p.concepto,
+  concepto: (p) => p.conceptoArchivo || p.referenciaBanco || p.concepto,
+  ruc: (p) => p.ruc,
+  tipodoc: (p) => p.tipoDoc,
+  proveedor: (p) => p.razon,
+  beneficiario: (p) => (p.razon && p.verificacion?.estado === 'ok' ? '' : p.beneficiario),
+};
+
+function generar(p) {
+  const t = st.textos[claveDe(p)], prov = st.proveedores[claveDe(p)];
+  const valores = {}, faltan = [];
+  for (const c of st.campos) {
+    if (!c.nombre.trim()) continue;
+    const v = t?.texto ? extraer(t.texto, c.etiqueta || c.nombre) : null;
+    valores[norm(c.nombre.trim())] = v;
+    if (!v) faltan.push(c.nombre.trim());
+  }
+  // Las líneas con un dato del Excel que no se encontró se quitan del mensaje
+  const texto = $('mensaje').value.split('\n').map((linea) => {
+    let vacia = false;
+    const nueva = linea.replace(/\{([^{}]+)\}/g, (m, k) => {
+      const kk = norm(k.trim());
+      if (kk === 'archivo') return sinPdf(p.nombre);
+      if (kk in valores) return valores[kk] ?? '—';
+      if (kk in VARS_PROVEEDOR) {
+        const v = prov ? VARS_PROVEEDOR[kk](prov) : '';
+        if (!v) vacia = true;
+        return v || '';
+      }
+      return m;
+    });
+    return vacia ? null : nueva;
+  }).filter((l) => l !== null).join('\n');
+  return { texto: texto.trim(), faltan };
+}
+
+async function cargarProveedores() {
+  const pendientes = st.pdfs.filter((p) => !st.proveedores[claveDe(p)]);
+  if (!pendientes.length || !st.carpeta) return;
+  pendientes.forEach((p) => st.proveedores[claveDe(p)] = { estado: 'cargando' });
+  const carpeta = st.carpeta;
+  try {
+    const d = await post('/api/proveedores', { carpeta, archivos: pendientes.map((p) => p.nombre) });
+    if (carpeta !== st.carpeta) return;
+    for (const p of pendientes) st.proveedores[claveDe(p)] = { estado: 'ok', ...d.resultado[p.nombre] };
+    if (d.errores?.length) toast(d.errores[0]);
+  } catch (e) {
+    if (carpeta !== st.carpeta) return;
+    pendientes.forEach((p) => st.proveedores[claveDe(p)] = { estado: 'error', error: e.message });
+    toast(e.message);
+  }
+  pintarResumenes();
+}
+
+function mensajeDe(p) {
+  const k = claveDe(p);
+  return k in st.editados ? st.editados[k] : generar(p).texto;
+}
+
+// Datos del pago por separado, para sus columnas en el Excel de registro
+function datosDe(p) {
+  const prov = st.proveedores[claveDe(p)];
+  if (!prov || prov.estado !== 'ok') return {};
+  return {
+    operacion: prov.operacion, orden: VARS_PROVEEDOR.orden(prov), referencia: VARS_PROVEEDOR.referencia(prov),
+    tipoDoc: prov.tipoDoc, ruc: prov.ruc, razon: prov.razon, beneficiario: prov.beneficiario,
+  };
+}
+
+async function cargarTextos() {
+  if (cargarTextos.ocupado) return;
+  cargarTextos.ocupado = true;
+  let p;
+  while ((p = seleccionados().find((x) => !st.textos[claveDe(x)]))) {
+    const k = claveDe(p);
+    st.textos[k] = { estado: 'cargando' };
+    try {
+      const d = await api('/api/texto?ruta=' + encodeURIComponent(k));
+      st.textos[k] = { estado: 'ok', texto: d.texto };
+    } catch (e) {
+      st.textos[k] = { estado: 'error', error: e.message };
+    }
+    pintarResumenes();
+  }
+  cargarTextos.ocupado = false;
+}
+
+function pintarCampos() {
+  $('camposCab').hidden = !st.campos.length;
+  $('campos').innerHTML = st.campos.map((c, i) => `
+    <div class="campo-fila">
+      <input class="campo" data-i="${i}" data-f="nombre" value="${esc(c.nombre)}" placeholder="Ej. Cliente">
+      <input class="campo" data-i="${i}" data-f="etiqueta" value="${esc(c.etiqueta)}" placeholder="Ej. Nombre del cliente:">
+      <button class="quitar" data-quitar="${i}" title="Quitar">✕</button>
+    </div>`).join('');
+  $('campos').querySelectorAll('input').forEach((el) => el.oninput = () => {
+    st.campos[el.dataset.i][el.dataset.f] = el.value;
+    guardar('campos', st.campos);
+    pintarVars();
+    pintarResumenes();
+  });
+  $('campos').querySelectorAll('[data-quitar]').forEach((b) => b.onclick = () => {
+    st.campos.splice(Number(b.dataset.quitar), 1);
+    guardar('campos', st.campos);
+    pintarCampos();
+  });
+  pintarVars();
+  pintarResumenes();
+}
+
+function pintarVars() {
+  const nombres = ['archivo', 'Operacion', 'Orden', 'Referencia', 'TipoDoc', 'RUC', 'Proveedor', 'Beneficiario', ...st.campos.map((c) => c.nombre.trim()).filter(Boolean)];
+  $('vars').innerHTML = '<span class="ayuda" style="margin:0">Insertar:</span>' + nombres.map((n) => `<button data-v="${esc(n)}">{${esc(n)}}</button>`).join('');
+  $('vars').querySelectorAll('button').forEach((b) => b.onclick = () => {
+    const t = $('mensaje'), i = t.selectionStart ?? t.value.length;
+    t.value = t.value.slice(0, i) + `{${b.dataset.v}}` + t.value.slice(t.selectionEnd ?? i);
+    t.focus();
+    t.oninput();
+  });
+}
+
+function agregarCampo(nombre = '', etiqueta = '') {
+  st.campos.push({ nombre, etiqueta });
+  guardar('campos', st.campos);
+  if (nombre) {
+    $('mensaje').value = $('mensaje').value.trimEnd() + `\n*${nombre}:* {${nombre}}`;
+    guardar('mensaje', $('mensaje').value);
+  }
+  pintarCampos();
+  if (!nombre) $('campos').querySelector(`[data-i="${st.campos.length - 1}"]`).focus();
+}
+
+function crearDesdeLinea(linea) {
+  const i = linea.indexOf(':');
+  const [nombre, etiqueta] = i > 0 && i < 40 ? [linea.slice(0, i).trim(), linea.slice(0, i + 1).trim()] : [linea.slice(0, 30).trim(), linea.trim()];
+  if (st.campos.some((c) => norm(c.nombre.trim()) === norm(nombre))) return toast(`Ya tienes el dato “${nombre}”`);
+  agregarCampo(nombre, etiqueta);
+  toast(`Dato “${nombre}” agregado`);
+}
+
+function pintarResumenes() {
+  // Conserva el cursor si estás escribiendo en un resumen
+  const a = document.activeElement;
+  const foco = a?.tagName === 'TEXTAREA' && a.dataset.k ? { k: a.dataset.k, s: a.selectionStart, e: a.selectionEnd, y: a.scrollTop } : null;
+
+  const pdfs = seleccionados();
+  $('resumenes').innerHTML = !pdfs.length ? '<div class="vacio">Marca PDFs en el paso 1 para ver sus resúmenes.</div>' : pdfs.map((p) => {
+    const k = claveDe(p), t = st.textos[k], gen = generar(p), editado = k in st.editados;
+    let pill;
+    if (!t || t.estado === 'cargando') pill = '<span class="pill">Leyendo…</span>';
+    else if (t.estado === 'error') pill = '<span class="pill warn">No se pudo leer</span>';
+    else if (!t.texto) pill = '<span class="pill warn">Sin texto (¿escaneado?)</span>';
+    else if (!st.campos.some((c) => c.nombre.trim())) pill = '';
+    else if (gen.faltan.length) pill = `<span class="pill warn">Falta: ${esc(gen.faltan.join(', '))}</span>`;
+    else pill = '<span class="pill ok">Datos completos</span>';
+
+    const pr = st.proveedores[k];
+    let provHtml;
+    if (!pr || pr.estado === 'cargando') provHtml = '<span class="pill">Buscando proveedor en los Excel…</span>';
+    else if (pr.estado === 'error') provHtml = `<span class="pill warn">${esc(pr.error)}</span>`;
+    else if (pr.encontrado) provHtml = `<span class="pill ok" title="Fuente: ${esc(pr.fuente)}">🏢 ${esc(pr.razon || 'Sin razón social')}${pr.ruc ? ` · ${esc(pr.tipoDoc)} ${esc(pr.ruc)}` : ''}${pr.orden ? ' · ' + esc(pr.orden) : ''}</span>`;
+    else provHtml = `<span class="pill warn">${pr.orden ? `${esc(pr.orden)} no está en los Excel ni en OneDrive` : pr.dni ? `DNI ${esc(pr.dni)} no está en los Excel` : 'Sin OC/OS, RUC ni DNI en el nombre'}</span>`;
+    if (pr?.beneficiario) {
+      const v = pr.verificacion;
+      provHtml += ` <span class="pill ${v?.estado === 'ok' ? 'ok' : v?.estado === 'distinto' ? 'warn' : ''}" title="Cuenta ${esc(pr.cuentaBeneficiario)}">👤 Beneficiario: ${esc(pr.beneficiario)}${v ? (v.estado === 'ok' ? ' ✓' : ' ⚠️ ' + esc(v.detalle)) : ''}</span>`;
+    }
+
+    const abierto = st.abiertos.has(k);
+    const textoPdf = !abierto ? '' : `<div class="texto-pdf">${
+      t?.texto ? '<p>Haz clic en una línea para sacar ese dato de todos los PDFs:</p>' + t.texto.split('\n').map((l) => `<div data-linea="${esc(l)}">${esc(l)}</div>`).join('')
+        : `<p>${t?.estado === 'error' ? esc(t.error) : 'Este PDF no tiene texto seleccionable (puede ser una imagen escaneada).'}</p>`}</div>`;
+
+    return `<div class="resumen-item">
+      <div class="resumen-cab"><span class="pdf-ico">PDF</span><b title="${esc(p.nombre)}">${esc(sinPdf(p.nombre))}</b>${pill}</div>
+      <div style="margin:-4px 0 8px;display:flex;flex-wrap:wrap;gap:6px">${provHtml}</div>
+      <textarea class="campo" data-k="${esc(k)}">${esc(editado ? st.editados[k] : gen.texto)}</textarea>
+      <div class="resumen-pie">
+        <button class="enlace" data-ver="${esc(k)}">${abierto ? 'Ocultar texto' : 'Ver texto del PDF'}</button>
+        ${editado ? `<span class="pill">Editado a mano</span><button class="enlace" data-reset="${esc(k)}">Restablecer</button>` : ''}
+      </div>
+      ${textoPdf}
+    </div>`;
+  }).join('');
+
+  const caja = $('resumenes');
+  caja.querySelectorAll('textarea[data-k]').forEach((el) => el.oninput = () => {
+    const nuevo = !(el.dataset.k in st.editados);
+    st.editados[el.dataset.k] = el.value;
+    nuevo ? pintarResumenes() : pintarVistaPrevia();
+  });
+  caja.querySelectorAll('[data-ver]').forEach((b) => b.onclick = () => {
+    st.abiertos.has(b.dataset.ver) ? st.abiertos.delete(b.dataset.ver) : st.abiertos.add(b.dataset.ver);
+    pintarResumenes();
+  });
+  caja.querySelectorAll('[data-reset]').forEach((b) => b.onclick = () => { delete st.editados[b.dataset.reset]; pintarResumenes(); });
+  caja.querySelectorAll('[data-linea]').forEach((el) => el.onclick = () => crearDesdeLinea(el.dataset.linea));
+
+  if (foco) {
+    const el = [...caja.querySelectorAll('textarea[data-k]')].find((x) => x.dataset.k === foco.k);
+    if (el) { el.focus(); el.setSelectionRange(foco.s, foco.e); el.scrollTop = foco.y; }
+  }
+  actualizar();
+}
+
+$('btnAgregarCampo').onclick = () => agregarCampo();
+
+// ---------- Vista previa y envío ----------
+
+function pintarVistaPrevia() {
+  const d = st.destino;
+  $('telNombre').textContent = d ? d.nombre : 'Sin destino';
+  $('telSub').textContent = d ? (d.tipo === 'grupo' ? 'Grupo' : d.numero ? '+' + d.numero : 'Contacto') : 'Elige a quién enviar';
+  $('telAvatar').outerHTML = d ? avatarHtml(d, 'sm').replace('class="avatar sm"', 'class="avatar sm" id="telAvatar"') : '<div class="avatar sm" id="telAvatar" style="background:#6a7175">?</div>';
+
+  const pdfs = seleccionados();
+  const meta = `<div class="meta">${horaCorta()} ${ICO.ticks}</div>`;
+  let html = '';
+  if (!pdfs.length) {
+    html = '<div class="chat-vacio">Marca algunos PDFs para ver la vista previa</div>';
+  } else {
+    for (const p of pdfs.slice(0, 3)) {
+      const caption = mensajeDe(p);
+      html += `<div class="burbuja">
+        <div class="doc"><span class="pdf-ico">PDF</span><div><b>${esc(p.nombre)}</b><span>${mb(p.tamano)} · PDF</span></div></div>
+        ${caption ? `<div class="texto">${esc(caption)}</div>` : ''}${meta}</div>`;
+    }
+    if (pdfs.length > 3) html += `<div class="mas">+ ${pdfs.length - 3} PDF${pdfs.length - 3 > 1 ? 's' : ''} más</div>`;
+  }
+  $('chat').innerHTML = html;
+}
+
+function actualizar() {
+  const n = st.seleccion.size;
+  const leyendo = seleccionados().some((p) => !['ok', 'error'].includes(st.textos[claveDe(p)]?.estado) || !['ok', 'error'].includes(st.proveedores[claveDe(p)]?.estado));
+  const quedan = st.limite ? st.limite.max - st.limite.hoy : Infinity;
+  const excede = n > quedan;
+  const listo = n > 0 && !!st.destino && !leyendo && !excede;
+  // Tiempo aproximado: ~3 s por envío, ~11,5 s de pausa entre PDFs y ~4 min de descanso cada ~12 envíos
+  const segundos = n * 3 + Math.max(0, n - 1) * 11.5 + Math.floor(Math.max(0, n - 1) / 12.5) * 240;
+  $('tiempoEstimado').textContent = n > 1 ? `Tiempo aproximado para ${n} PDFs: ${segundos < 90 ? Math.round(segundos) + ' s' : Math.round(segundos / 60) + ' min'}` : '';
+  $('cardCarpeta').classList.toggle('hecho', n > 0);
+  $('cardResumen').classList.toggle('hecho', n > 0 && !leyendo);
+  $('cardDestino').classList.toggle('hecho', !!st.destino);
+  $('cardEnvio').classList.toggle('hecho', listo);
+  $('btnEnviar').disabled = !listo || st.envioActivo;
+  $('btnEnviarTexto').textContent = st.envioActivo ? 'Enviando…' : listo ? `Enviar ${n} PDF${n > 1 ? 's' : ''} a ${st.destino.nombre}` : 'Enviar';
+  $('falta').textContent = !n && !st.destino ? 'Marca PDFs y elige un destino' : !n ? 'Marca al menos un PDF' : leyendo ? 'Leyendo el texto de los PDFs…' : !st.destino ? 'Elige un destino'
+    : excede ? (quedan > 0 ? `Hoy solo puedes enviar ${quedan} más. Desmarca ${n - quedan} PDF(s) y envíalos mañana.` : 'Ya llegaste al límite de hoy. Envía el resto mañana.') : '';
+  $('avisoGrupo').innerHTML = st.destino?.tipo === 'grupo'
+    ? `<div class="aviso">${ICO.alerta}<span>Vas a enviar a un <b>grupo</b>. Todos sus miembros recibirán los PDFs.</span></div>` : '';
+  pintarVistaPrevia();
+}
+
+$('mensaje').value = (leer('mensaje') ?? '📄 *{archivo}*').replace(/\{nombre\}/g, '{archivo}');
+// Una sola vez: agrega el proveedor del Excel a la plantilla guardada
+if (!leer('plantillaConProveedor')) {
+  if (!/\{(proveedor|ruc)\}/i.test($('mensaje').value)) $('mensaje').value = $('mensaje').value.trimEnd() + '\n🏢 *Proveedor:* {Proveedor}\n🔢 *{TipoDoc}:* {RUC}';
+  guardar('mensaje', $('mensaje').value);
+  guardar('plantillaConProveedor', true);
+}
+// Una sola vez: "RUC:" pasa a decir "DNI:" cuando el proveedor está registrado solo con DNI
+if (!leer('plantillaTipoDoc')) {
+  $('mensaje').value = $('mensaje').value.replace(/\*RUC:\* \{RUC\}/g, '*{TipoDoc}:* {RUC}');
+  guardar('mensaje', $('mensaje').value);
+  guardar('plantillaTipoDoc', true);
+}
+// Una sola vez: agrega el beneficiario del comprobante
+if (!leer('plantillaBeneficiario')) {
+  if (!/\{beneficiario\}/i.test($('mensaje').value)) $('mensaje').value = $('mensaje').value.trimEnd() + '\n👤 *Beneficiario:* {Beneficiario}';
+  guardar('mensaje', $('mensaje').value);
+  guardar('plantillaBeneficiario', true);
+}
+// Una sola vez: plantilla con el nombre del archivo separado en operación, orden y referencia
+const PLANTILLA = '🧾 *Operación N° {Operacion}*\n📑 *Orden:* {Orden}\n📝 *Referencia:* {Referencia}\n🔢 *{TipoDoc}:* {RUC}\n🏢 *Razón social:* {Proveedor}\n👤 *Beneficiario:* {Beneficiario}';
+if (!leer('plantillaOperacion')) {
+  $('mensaje').value = PLANTILLA;
+  guardar('mensaje', PLANTILLA);
+  guardar('plantillaOperacion', true);
+}
+// Una sola vez: "Concepto" pasa a llamarse "Referencia"
+if (!leer('plantillaReferencia')) {
+  $('mensaje').value = $('mensaje').value.replace(/\*Concepto:\* \{Concepto\}/g, '*Referencia:* {Referencia}');
+  guardar('mensaje', $('mensaje').value);
+  guardar('plantillaReferencia', true);
+}
+// Una sola vez: agrega el monto del comprobante debajo de la referencia
+if (!leer('plantillaMonto')) {
+  if (!/\{monto\}/i.test($('mensaje').value)) {
+    const lineas = $('mensaje').value.split('\n'), i = lineas.findIndex((l) => /\{(referencia|concepto)\}/i.test(l));
+    lineas.splice(i >= 0 ? i + 1 : lineas.length, 0, '💰 *Monto:* {Monto}');
+    $('mensaje').value = lineas.join('\n');
+  }
+  guardar('mensaje', $('mensaje').value);
+  guardar('plantillaMonto', true);
+}
+$('mensaje').oninput = () => { guardar('mensaje', $('mensaje').value); pintarResumenes(); };
+
+$('btnEnviar').onclick = async () => {
+  $('errEnvio').textContent = '';
+  const pdfs = seleccionados();
+  const archivos = pdfs.map((p) => p.nombre);
+  const repetidos = pdfs.filter((p) => envioAlDestino(p));
+  if (repetidos.length && !confirm(`${repetidos.length} de estos PDF(s) ya se enviaron a "${st.destino.nombre}":\n\n${repetidos.slice(0, 10).map((p) => '• ' + p.nombre).join('\n')}${repetidos.length > 10 ? '\n…' : ''}\n\n¿Enviarlos otra vez?`)) return;
+  if (!repetidos.length && st.destino.tipo === 'grupo' && !confirm(`¿Enviar ${archivos.length} PDF(s) al grupo "${st.destino.nombre}"?`)) return;
+  try {
+    await post('/api/enviar', {
+      carpeta: st.carpeta, archivos, destino: st.destino,
+      mensajes: Object.fromEntries(pdfs.map((p) => [p.nombre, mensajeDe(p)])),
+      datos: Object.fromEntries(pdfs.map((p) => [p.nombre, datosDe(p)])),
+    });
+    revisarEstado();
+  } catch (e) { $('errEnvio').textContent = e.message; }
+};
+$('btnCancelar').onclick = () => post('/api/cancelar');
+
+let estabaActivo = false;
+function pintarEnvio(e) {
+  $('progreso').hidden = false;
+  st.envio = e;
+  st.envioActivo = e.activo;
+  $('btnCancelar').hidden = !e.activo;
+  const hechos = e.enviados + e.errores;
+  $('barra').style.width = e.total ? (hechos / e.total * 100) + '%' : '0';
+  const resta = e.espera ? Math.max(0, Math.ceil((e.espera.hasta - Date.now()) / 1000)) : 0;
+  $('progresoTexto').textContent = !e.activo
+    ? `${e.enviados} enviado${e.enviados !== 1 ? 's' : ''}${e.errores ? ` · ${e.errores} con error` : ''} a ${e.destino.nombre}`
+    : e.espera?.tipo === 'descanso' ? `☕ Descanso anti-bloqueo: ${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, '0')} · ${hechos} de ${e.total} enviados`
+    : e.espera ? `Esperando ${resta} s para el siguiente · ${hechos} de ${e.total} enviados`
+    : `Enviando ${Math.min(hechos + 1, e.total)} de ${e.total} a ${e.destino.nombre}…`;
+  const reg = $('registro');
+  reg.innerHTML = e.registro.map((r) => `<div class="${r.tipo === 'error' ? 'e' : ''}"><time>${new Date(r.hora).toLocaleTimeString('es-PE')}</time><span>${esc(r.texto)}</span></div>`).join('');
+  reg.scrollTop = reg.scrollHeight;
+  if (estabaActivo && !e.activo) {
+    toast(e.errores ? 'Envío terminado con errores' : '¡Envío completado!');
+    // Vuelve a leer el registro y desmarca lo que ya se envió
+    if (st.carpeta) abrirCarpeta(st.carpeta).then(() => {
+      for (const p of st.pdfs) if (envioAlDestino(p)) st.seleccion.delete(p.nombre);
+      pintarPdfs();
+    });
+  }
+  estabaActivo = e.activo;
+  actualizar();
+  pintarRobot();
+}
+
+// ---------- Pestañas: el robot (envío automático) y el envío manual ----------
+// La tarjeta "Envíos de hoy" se muestra en el lateral de la pestaña abierta
+function abrirPestana(p) {
+  guardar('pestana', p);
+  $('tabRobot').hidden = p !== 'robot';
+  $('tabManual').hidden = p !== 'manual';
+  document.querySelectorAll('#pestanas button').forEach((b) => b.classList.toggle('activo', b.dataset.p === p));
+  $(p === 'robot' ? 'ladoRobot' : 'ladoManual').append($('cardHoy'));
+}
+document.querySelectorAll('#pestanas button').forEach((b) => b.onclick = () => abrirPestana(b.dataset.p));
+
+// Qué está haciendo el robot ahora
+function pintarRobot() {
+  const auto = !!st.det?.automatico, e = st.envio;
+  const [titulo, sub] = e?.activo ? [`Robot enviando a ${e.destino.nombre}`, $('progresoTexto').textContent]
+    : auto ? ['Robot enviando', 'Encendido: vigila «PARA ENVIAR WHATSAPP» y envía solo lo que cuadra. Deja esta página abierta.']
+    : ['Robot apagado', 'Los PDFs nuevos no se envían solos. Enciéndelo con el botón o envíalos a mano.'];
+  $('robotTitulo').textContent = titulo;
+  $('robotSub').textContent = sub;
+  $('bannerRobot').classList.toggle('on', auto);
+  $('puntoRobot').className = 'punto ' + (auto ? 'ok' : '');
+}
+
+// Vista previa de la pestaña del robot: lo último que se envió, según el registro
+let firmaUltimos = '';
+async function cargarUltimos() {
+  try {
+    const u = await api('/api/ultimos-envios');
+    const firma = JSON.stringify(u);
+    if (firma === firmaUltimos) return;
+    firmaUltimos = firma;
+    pintarUltimos(u);
+  } catch {}
+}
+
+function pintarUltimos(u) {
+  const ult = u[0];
+  $('telNombreR').textContent = ult ? ult.grupo : 'Aún no hay envíos';
+  $('telSubR').textContent = ult ? `Último envío: ${ult.fecha} ${ult.hora}` : '';
+  $('telAvatarR').outerHTML = ult ? avatarHtml({ nombre: ult.grupo, tipo: 'grupo' }, 'sm').replace('class="avatar sm"', 'class="avatar sm" id="telAvatarR"')
+    : '<div class="avatar sm" id="telAvatarR" style="background:#6a7175">?</div>';
+  // Los 3 más recientes, como en el chat: el último abajo
+  const hora = (h) => h.replace(/^(\d+:\d\d):\d\d/, '$1');
+  $('chatRobot').innerHTML = ult ? u.slice(0, 3).reverse().map((x) => `<div class="burbuja">
+      ${x.grupo !== ult.grupo ? `<div class="para">→ ${esc(x.grupo)}</div>` : ''}
+      <a class="doc" ${x.ruta ? `href="/api/pdf?ruta=${encodeURIComponent(x.ruta)}" target="_blank" title="Ver PDF"` : ''}><span class="pdf-ico">PDF</span><div><b>${esc(x.archivo)}</b><span>PDF</span></div></a>
+      ${x.mensaje ? `<div class="texto">${esc(x.mensaje)}</div>` : ''}
+      <div class="meta">${esc(x.fecha)} ${esc(hora(x.hora))} ${ICO.ticks}</div></div>`).join('')
+    : '<div class="chat-vacio">Cuando se envíe un PDF, aparecerá aquí.</div>';
+  $('chatRobot').scrollTop = $('chatRobot').scrollHeight;
+}
+
+// Envíos de hoy contra el límite diario
+function pintarLimite(l) {
+  st.limite = l;
+  $('limiteMax').textContent = l.max;
+  $('limiteTexto').textContent = `${l.hoy} de ${l.max}`;
+  $('limiteBarra').style.width = Math.min(100, l.hoy / l.max * 100) + '%';
+  $('limiteBarra').style.background = l.hoy >= l.max * 0.8 ? 'var(--warn)' : '';
+}
+
+// ---------- Detector de PDFs nuevos ----------
+// El servidor avisa qué PDFs aparecieron; aquí se decide su grupo (por la carpeta de la obra) y si se pueden enviar solos.
+// Con "Automático" encendido se envían los que cuadran todo; los demás quedan para revisar.
+st.det = { automatico: false, grupos: {}, gruposPorSerie: {}, obras: [], nuevos: [] };
+const fallos = {};   // ruta → veces que falló el envío automático
+let loteAuto = null; // rutas del último envío automático, para ver cuáles fallaron
+
+// El servidor dice a qué grupo va cada PDF (por su obra, o por la serie de la orden si la obra se reparte así)
+const grupoDe = (n) => n.grupo || null;
+const nombreObra = (obra) => sinTildes(obra.replace(/^\d+\.\s*/, ''));
+function sinTildes(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
+
+// Grupo de WhatsApp que se llama como la obra, ej. "029. Uchumarca" → "Pagos Uchumarca" (solo si hay uno)
+function grupoSugerido(obra) {
+  const n = nombreObra(obra);
+  if (!n) return null;
+  const c = st.chats.filter((c) => c.tipo === 'grupo' && sinTildes(c.nombre).includes(n));
+  return c.length === 1 ? c[0] : null;
+}
+
+// En qué está cada PDF nuevo: enviado, leyendo, listo o por revisar (con el motivo)
+function estadoNuevo(n) {
+  const g = grupoDe(n);
+  const revisar = (motivo) => ({ tipo: 'revisar', texto: 'Por revisar', motivo });
+  const hecho = g && envioAlDestino(n, g);
+  if (hecho) return { tipo: 'enviado', texto: `✓ Enviado a ${g.nombre}`, nota: hecho.otroNombre ? `Ya se había enviado con el nombre "${hecho.archivo}"; no se repite.` : '' };
+  if (!n.obra) return revisar('Está suelto en la carpeta principal, no dentro de una carpeta de obra.');
+  if (!g && st.det.gruposPorSerie?.[n.obra]) return revisar(`En "${n.obra}" el grupo depende de la serie (OC-01, OC-02…) y no la encontré en el nombre o no tiene grupo.`);
+  if (!g) return revisar(`La carpeta "${n.obra}" no tiene grupo asignado (abajo, en Grupos por obra).`);
+  if ((fallos[n.ruta] || 0) >= 2) return revisar('No se pudo enviar automáticamente; revisa el registro de envío.');
+  const k = claveDe(n), t = st.textos[k], pr = st.proveedores[k];
+  if (!t || t.estado === 'cargando' || !pr || pr.estado === 'cargando') return { tipo: 'leyendo', texto: 'Leyendo el PDF…' };
+  const listo = { tipo: 'listo', texto: st.det.automatico ? 'En fila para enviarse' : 'Listo para enviar' };
+  // Con "solo la obra", los datos que falten se avisan pero no detienen el envío
+  if (st.det.soloObra) {
+    const faltan = [pr.estado === 'error' && 'no se pudo buscar el proveedor', pr.estado !== 'error' && !pr.ruc && 'sin RUC',
+      pr.ruc && pr.verificacion?.estado !== 'ok' && (pr.verificacion?.detalle || 'pago sin verificar')].filter(Boolean);
+    return faltan.length ? { ...listo, nota: `Se envía igual: ${faltan.join(' · ')}.` } : listo;
+  }
+  if (pr.estado === 'error') return revisar(pr.error);
+  if (!pr.ruc) return revisar('No se encontró el RUC.');
+  if (pr.verificacion?.estado !== 'ok') return revisar(pr.verificacion?.detalle || 'No se pudo verificar a quién se pagó.');
+  const { faltan } = generar(n);
+  if (faltan.length) return revisar(`No se encontró en el PDF: ${faltan.join(', ')}.`);
+  return listo;
+}
+
+async function revisarNuevos() {
+  try {
+    const d = await api('/api/detector');
+    // Un envío automático que terminó: los que no quedaron registrados cuentan como fallo
+    if (loteAuto && !st.envioActivo) {
+      for (const r of loteAuto) {
+        const n = d.nuevos.find((x) => x.ruta === r);
+        if (n && !(n.grupo && envioAlDestino(n, n.grupo))) fallos[r] = (fallos[r] || 0) + 1;
+      }
+      loteAuto = null;
+    }
+    st.det = d;
+    cargarDatosNuevos();
+    pintarNuevos();
+    pintarRobot();
+    cargarUltimos();
+    enviarAutomatico();
+  } catch {}
+}
+
+// Texto y proveedor de cada PDF nuevo aún no enviado (para armar el mensaje y verificar el pago)
+async function cargarDatosNuevos() {
+  if (cargarDatosNuevos.ocupado) return;
+  cargarDatosNuevos.ocupado = true;
+  const pendientes = st.det.nuevos.filter((n) => estadoNuevo(n).tipo !== 'enviado');
+  for (const n of pendientes.filter((n) => !st.textos[claveDe(n)])) {
+    const k = claveDe(n);
+    st.textos[k] = { estado: 'cargando' };
+    try {
+      st.textos[k] = { estado: 'ok', texto: (await api('/api/texto?ruta=' + encodeURIComponent(k))).texto };
+    } catch (e) {
+      st.textos[k] = { estado: 'error', error: e.message };
+    }
+    pintarNuevos();
+  }
+  const porCarpeta = {};
+  for (const n of pendientes.filter((n) => !st.proveedores[claveDe(n)])) (porCarpeta[n.carpeta] ||= []).push(n);
+  for (const [carpeta, lista] of Object.entries(porCarpeta)) {
+    lista.forEach((n) => st.proveedores[claveDe(n)] = { estado: 'cargando' });
+    try {
+      const d = await post('/api/proveedores', { carpeta, archivos: lista.map((n) => n.nombre) });
+      lista.forEach((n) => st.proveedores[claveDe(n)] = { estado: 'ok', ...d.resultado[n.nombre] });
+    } catch (e) {
+      lista.forEach((n) => st.proveedores[claveDe(n)] = { estado: 'error', error: e.message });
+    }
+    pintarNuevos();
+  }
+  cargarDatosNuevos.ocupado = false;
+}
+
+function pintarNuevos() {
+  const d = st.det;
+  $('btnAuto').classList.toggle('on', d.automatico);
+  $('chkSoloObra').checked = !!d.soloObra;
+  $('btnAuto').querySelector('span').textContent = `Automático: ${d.automatico ? 'encendido' : 'apagado'}`;
+  const estados = d.nuevos.map((n) => ({ n, e: estadoNuevo(n) }));
+  const cuenta = (t) => estados.filter((x) => x.e.tipo === t).length;
+  $('avisoAuto').textContent = !d.nuevos.length ? '' : [
+    cuenta('listo') && `${cuenta('listo')} ${d.automatico ? 'en fila' : 'listo(s) para enviar'}`,
+    cuenta('revisar') && `${cuenta('revisar')} por revisar`,
+    cuenta('leyendo') && `${cuenta('leyendo')} leyéndose`,
+    cuenta('enviado') && `${cuenta('enviado')} enviado(s)`,
+  ].filter(Boolean).join(' · ') + (d.automatico ? ' · Deja esta página abierta para que se envíen solos.' : '');
+
+  // Primero lo pendiente, luego lo enviado; lo más reciente arriba
+  const orden = { revisar: 0, listo: 1, leyendo: 2, enviado: 3 };
+  const lista = estados.sort((a, b) => orden[a.e.tipo] - orden[b.e.tipo] || b.n.detectado - a.n.detectado).slice(0, 60);
+  $('listaNuevos').innerHTML = lista.length ? lista.map(({ n, e }) => {
+    const g = grupoDe(n);
+    const pr = st.proveedores[claveDe(n)];
+    const lugar = n.carpeta.slice(d.raiz.length).replace(/^[\\/]/, '') || 'Carpeta principal';
+    const detalle = [lugar, pr?.ruc && `${pr.tipoDoc || 'RUC'} ${pr.ruc}`, new Date(n.detectado).toLocaleString('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ');
+    const clase = { enviado: 'ok', revisar: 'warn' }[e.tipo] || '';
+    return `<div class="fila-item" data-ruta="${esc(n.ruta)}">
+      <span class="pdf-ico">PDF</span>
+      <div class="info"><b title="${esc(n.nombre)}">${esc(sinPdf(n.nombre))}</b><span>${esc(detalle)}</span>
+        <div class="envios"><i class="pill ${clase}">${esc(e.texto)}</i>${g && e.tipo !== 'enviado' ? `<i class="pill">→ ${esc(g.nombre)}</i>` : ''}</div>
+        ${e.motivo || e.nota ? `<span class="nuevo-motivo">${esc(e.motivo || e.nota)}</span>` : ''}</div>
+      <div class="acciones">
+        <a class="ver" target="_blank" title="Ver PDF" href="/api/pdf?ruta=${encodeURIComponent(n.ruta)}">${ICO.ojo}</a>
+        ${e.tipo === 'enviado' ? '' : `<button class="btn-chico" data-enviar ${g && !st.envioActivo && e.tipo !== 'leyendo' ? '' : 'disabled'} title="${g ? 'Enviar ahora a ' + esc(g.nombre) : 'Primero asigna un grupo a su obra'}">Enviar</button>`}
+        <button class="btn-chico sec" data-quitar title="Quitar de esta lista (el archivo no se borra)">Quitar</button>
+      </div>
+    </div>`;
+  }).join('') : '<div class="vacio">Aún no llegan PDFs nuevos. Apenas Tesorería ponga uno en «PARA ENVIAR WHATSAPP», dentro de la carpeta de la obra, aparecerá aquí.</div>';
+  $('listaNuevos').querySelectorAll('[data-ruta]').forEach((el) => {
+    const n = d.nuevos.find((x) => x.ruta === el.dataset.ruta);
+    const b = el.querySelector('[data-enviar]');
+    if (b) b.onclick = () => enviarNuevos([n], { confirmar: true });
+    el.querySelector('[data-quitar]').onclick = async () => {
+      await post('/api/detector/quitar', { ruta: n.ruta });
+      revisarNuevos();
+    };
+  });
+  pintarGruposObra();
+}
+
+function pintarGruposObra() {
+  const d = st.det;
+  const grupos = st.chats.filter((c) => c.tipo === 'grupo').sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const porSerie = d.gruposPorSerie || {};
+  $('gruposContador').textContent = `${d.obras.filter((o) => d.grupos[o] || porSerie[o]).length} de ${d.obras.length}`;
+  if ($('listaGruposObra').contains(document.activeElement)) return; // no repintar mientras se elige
+  $('listaGruposObra').innerHTML = d.obras.length ? d.obras.map((obra) => {
+    if (porSerie[obra]) {
+      const reglas = Object.entries(porSerie[obra]).filter(([serie]) => serie !== '*')
+        .map(([serie, g]) => `Serie ${serie.padStart(2, '0')} → ${g ? g.nombre : 'no se envía'}`);
+      const resto = porSerie[obra]['*'];
+      return `<div class="fila-obra"><b>${esc(obra)}</b><span>${esc(reglas.join(' · '))} · ${esc(resto ? `otras o sin serie → ${resto.nombre}` : 'sin serie: por revisar')}</span></div>`;
+    }
+    const g = d.grupos[obra], sug = !g && grupoSugerido(obra);
+    return `<div class="fila-obra" data-obra="${esc(obra)}">
+      <b>${esc(obra)}</b>
+      <select class="campo">
+        <option value="">— Sin grupo —</option>
+        ${g && !grupos.some((c) => c.id === g.id) ? `<option value="${esc(g.id)}" selected>${esc(g.nombre)}</option>` : ''}
+        ${grupos.map((c) => `<option value="${esc(c.id)}" ${g?.id === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}
+      </select>
+      ${sug ? `<button class="btn-chico" data-sug="${esc(sug.id)}">Usar «${esc(sug.nombre)}»</button>` : ''}
+    </div>`;
+  }).join('') : '<div class="vacio">No encontré carpetas de obra.</div>';
+  $('listaGruposObra').querySelectorAll('[data-obra]').forEach((el) => {
+    const asignar = async (id) => {
+      const c = st.chats.find((x) => x.id === id) || (d.grupos[el.dataset.obra]?.id === id ? d.grupos[el.dataset.obra] : null);
+      await post('/api/detector/grupo', { obra: el.dataset.obra, grupo: c ? { id: c.id, nombre: c.nombre } : null });
+      document.activeElement?.blur();
+      revisarNuevos();
+    };
+    el.querySelector('select').onchange = (ev) => asignar(ev.target.value);
+    const s = el.querySelector('[data-sug]');
+    if (s) s.onclick = () => asignar(s.dataset.sug);
+  });
+}
+
+// Envía PDFs nuevos de una misma carpeta al grupo de su obra
+async function enviarNuevos(lista, { confirmar = false } = {}) {
+  const g = grupoDe(lista[0]);
+  if (!g || st.envioActivo) return false;
+  if (confirmar && !confirm(`¿Enviar "${lista[0].nombre}" al grupo "${g.nombre}"?`)) return false;
+  try {
+    st.envioActivo = true;
+    await post('/api/enviar', {
+      carpeta: lista[0].carpeta, archivos: lista.map((n) => n.nombre), destino: { ...g, tipo: 'grupo' }, automatico: !confirmar,
+      mensajes: Object.fromEntries(lista.map((n) => [n.nombre, mensajeDe(n)])),
+      datos: Object.fromEntries(lista.map((n) => [n.nombre, datosDe(n)])),
+    });
+    revisarEstado();
+    return true;
+  } catch (e) {
+    st.envioActivo = false;
+    toast(e.message);
+    return false;
+  }
+}
+
+// Con "Automático" encendido, cuando no hay otro envío en curso, manda los listos (por carpeta y grupo, respetando el límite diario)
+async function enviarAutomatico() {
+  if (!st.det.automatico || !st.conectado || st.envioActivo || loteAuto) return;
+  const quedan = st.limite ? st.limite.max - st.limite.hoy : 0;
+  if (quedan <= 0) return;
+  const listos = st.det.nuevos.filter((n) => estadoNuevo(n).tipo === 'listo').sort((a, b) => a.detectado - b.detectado);
+  if (!listos.length) return;
+  const primero = listos[0];
+  const lote = listos.filter((n) => n.carpeta === primero.carpeta && grupoDe(n).id === grupoDe(primero).id).slice(0, Math.min(quedan, 10));
+  loteAuto = lote.map((n) => n.ruta);
+  if (!(await enviarNuevos(lote))) loteAuto = null;
+}
+
+$('chkSoloObra').onchange = async (ev) => {
+  try {
+    await post('/api/detector/solo-obra', { activo: ev.target.checked });
+    revisarNuevos();
+  } catch (e) { toast(e.message); }
+};
+
+$('btnAuto').onclick = async () => {
+  const activo = !st.det.automatico;
+  if (activo) {
+    const listos = st.det.nuevos.filter((n) => estadoNuevo(n).tipo === 'listo').length;
+    if (!confirm(`¿Encender el envío automático?\n\nLos PDFs nuevos que cuadren todo (grupo asignado, RUC encontrado y pago verificado) se enviarán solos a su grupo, con las pausas anti-bloqueo.${listos ? `\n\nAhora mismo hay ${listos} listo(s) que saldrán enseguida.` : ''}\n\nLa página debe quedar abierta.`)) return;
+  }
+  try {
+    await post('/api/detector/automatico', { activo });
+    revisarNuevos();
+  } catch (e) { toast(e.message); }
+};
+
+// ---------- Inicio ----------
+abrirPestana(leer('pestana') === 'manual' ? 'manual' : 'robot');
+pintarCampos();
+if (st.destino) elegirDestino(st.destino);
+if (leer('carpeta')) abrirCarpeta(leer('carpeta'));
+revisarEstado();
+setInterval(revisarEstado, 2000);
+revisarNuevos();
+setInterval(revisarNuevos, 4000);
+</script>
+</body>
+</html>

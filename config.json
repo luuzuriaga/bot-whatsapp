@@ -1,0 +1,8 @@
+{
+  "carpeta": "C:/Users/TU_USUARIO/Documents/ParaEnviar",
+  "nombreGrupo": "Nombre exacto del grupo",
+  "mensaje": "📎 Nuevo archivo: {nombre}",
+  "enviarComoDocumento": true,
+  "moverEnviados": false,
+  "segundosEntreEnvios": 3
+}

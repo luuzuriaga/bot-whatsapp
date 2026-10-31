@@ -1,0 +1,23 @@
+{
+  "name": "bot-carpeta-whatsapp",
+  "version": "1.0.0",
+  "description": "Envía automáticamente a un grupo de WhatsApp los archivos nuevos de una carpeta",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "grupos": "node index.js --grupos",
+    "web": "node server.js"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.65",
+    "@tesseract.js-data/spa": "^1.0.0",
+    "chokidar": "^3.6.0",
+    "express": "^4.21.2",
+    "pdfjs-dist": "^4.10.38",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0",
+    "tesseract.js": "^5.1.1",
+    "whatsapp-web.js": "github:wwebjs/whatsapp-web.js#064a3d5a5a3dce1281a6a12740b5a7051339d154",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  }
+}
